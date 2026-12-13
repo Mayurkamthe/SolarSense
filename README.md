@@ -4,18 +4,28 @@
 
 # SolarSense
 
-**Condition-Driven Solar PV Cleaning Decision & Energy Loss Management System**
+**Condition-Driven Solar Energy Intelligence**
 
-*IoT Telemetry · Real-Time Energy & Financial Loss Analytics · Automated Water Spray & Motor Wiper Control*
+*Monitor smarter · Reduce energy loss · Clean when it matters*
 
 <p>
-  <img src="https://img.shields.io/badge/Java-21-1f2933?style=flat-square&logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring_Boot-3.4.4-2e6f40?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4.4" />
-  <img src="https://img.shields.io/badge/MySQL-8.x-1f2933?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
-  <img src="https://img.shields.io/badge/Thymeleaf-MVC-2e6f40?style=flat-square&logo=thymeleaf&logoColor=white" alt="Thymeleaf" />
-  <img src="https://img.shields.io/badge/Chart.js-4.4-1f2933?style=flat-square&logo=chartdotjs&logoColor=white" alt="Chart.js" />
-  <img src="https://img.shields.io/badge/ESP32-MicroPython-2e6f40?style=flat-square&logo=espressif&logoColor=white" alt="ESP32 MicroPython" />
-  <img src="https://img.shields.io/badge/Wokwi-IoT_Sim-1f2933?style=flat-square&logo=micropython&logoColor=white" alt="Wokwi Simulator" />
+  <img src="https://img.shields.io/badge/Java-21-1f2933?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
+  <img src="https://img.shields.io/badge/Spring_Boot-3.4.4-2e6f40?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.4.4" />
+  <img src="https://img.shields.io/badge/MySQL-8.x-1f2933?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8.x" />
+  <img src="https://img.shields.io/badge/Thymeleaf-MVC-2e6f40?style=for-the-badge&logo=thymeleaf&logoColor=white" alt="Thymeleaf" />
+  <img src="https://img.shields.io/badge/Chart.js-4.4-1f2933?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="Chart.js" />
+  <img src="https://img.shields.io/badge/ESP32-MicroPython-2e6f40?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32 MicroPython" />
+  <img src="https://img.shields.io/badge/Status-MVP-2e6f40?style=for-the-badge" alt="Status MVP" />
+</p>
+
+<p>
+  <a href="#overview">Overview</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#iot-hardware-simulation">Hardware Sim</a> ·
+  <a href="#decision-engine">Decision Engine</a> ·
+  <a href="#api-reference">API</a> ·
+  <a href="#future-roadmap">Roadmap</a>
 </p>
 
 <br />
@@ -26,77 +36,58 @@
 
 ---
 
+## Overview
+
+**SolarSense** is a lightweight IoT-enabled solar photovoltaic monitoring and cleaning management system designed for a **100 W** PV panel. It monitors environmental conditions, estimates power, energy, and financial losses, and determines when automated or manual cleaning is economically justified.
+
 > [!NOTE]
-> **Rule-Based Intelligent Decision Engine:** All cleaning recommendations and automated cleaning triggers are computed by a deterministic, configurable rule engine (`CleaningDecisionService`) evaluating irradiance, rainfall, power loss persistence, dust level, and cost-benefit recovery — not a trained machine learning model or external AI API.
+> SolarSense uses a deterministic, configurable **rule-based intelligent decision engine** (`CleaningDecisionService`), not a trained machine learning model or external AI API.
 
----
+### Core Capabilities
 
-## Key Features
-
-| Module | Capabilities |
+| Module | Capability |
 |---|---|
-| **Live Telemetry & Connectivity** | Receives ESP32 readings every 10 seconds via authenticated `POST /api/telemetry`, persists to MySQL, and tracks Online/Offline status (30s window). |
-| **Energy & Financial Loss Engine** | Calculates Actual vs. Temperature-Adjusted Expected Power, Power Loss (W & %), interval-bounded Energy Loss (kWh), and Financial Loss (₹). |
-| **Intelligent Cleaning Decision** | Evaluates sunlight (`≥ 200 W/m²`), rainfall, 3-reading persistence, low-dust fault detection, and recovery value vs. ₹20 cleaning cost. |
-| **Auto Water Spray & Motor Wiper** | Automatically queues `RESET_DUST` when sustained low power with dust is detected; ESP32 activates Water Spray (`GPIO 26`) + Motor Wiper (`GPIO 13`). |
-| **Responsive PC & Mobile Web App** | Industrial white/charcoal/green UI with live 10s Chart.js updates, stacked mobile tables, mobile bottom tab navigation, date-filtered history, and cleaning logs. |
+| **Live Telemetry** | Voltage, current, panel temperature, solar irradiance, dust level, and rain state |
+| **Loss Analytics** | Actual vs. expected power, interval-bounded energy loss (kWh), and financial loss (₹) |
+| **Decision Engine** | Sustained loss detection, dust assessment, low-dust inspection alerts, and economic ROI check |
+| **Cleaning Automation** | Automated & manual water spray (`GPIO 26`) + servo motor wiper (`GPIO 13`) with dust reset |
+| **Responsive Dashboard** | Thymeleaf + Chart.js web app with 10s live refresh and desktop/mobile layouts |
+| **History & Audit** | Persistent MySQL telemetry history (date-filtered & paginated) and cleaning records |
+| **Device Connectivity** | ESP32 telemetry ingestion, 30s online/offline tracking, command polling, and acknowledgments |
 
 ---
 
-## System Architecture & Auto-Cleaning Flow
+## Architecture
 
 ```mermaid
 flowchart LR
-    ESP["Wokwi ESP32 (MicroPython)"] -->|"POST /api/telemetry (X-API-Key)"| API["TelemetryController"]
-    API --> SVC["SensorService (Loss Math)"]
-    SVC --> DB[("MySQL: solarsense_db")]
-    SVC --> ENG["CleaningDecisionService"]
-    ENG -->|"Loss > 10% x3 & Dust >= 10% & ROI >= Rs.20"| AUTO["Queue RESET_DUST + Log CleaningRecord"]
-    ESP -->|"GET /api/device/command"| CMD["Device Command Queue"]
-    AUTO --> CMD
-    CMD -->|"Activate Water Spray (GPIO 26) & Wiper Servo (GPIO 13)"| ESP
-    ESP -->|"POST /api/device/command/ack"| CMD
-    DB --> UI["Thymeleaf + Chart.js Web App"]
+    A["ESP32 / Wokwi"] -->|"HTTPS Telemetry (X-API-Key)"| B["Spring Boot REST API"]
+    B --> C["SensorService"]
+    C --> D[("MySQL: solarsense_db")]
+    C --> E["CleaningDecisionService"]
+    E -->|"Auto-Clean Trigger"| F["Cleaning Command Queue"]
+    F -->|"Device Polling"| A
+    A -->|"Completion Ack"| B
+    D --> G["Thymeleaf + Chart.js UI"]
+    E --> G
+    G -->|"Manual Cleaning"| B
 ```
 
----
-
-## Technology Stack
+### Technology Stack
 
 | Layer | Technology |
 |---|---|
 | **Backend** | Java 21, Spring Boot 3.4.4, Spring MVC, Spring Data JPA, Bean Validation, Lombok |
-| **Frontend** | Thymeleaf, Semantic HTML5, Plain CSS (responsive desktop + mobile), Vanilla JS, Chart.js 4.4 |
-| **Database** | MySQL (`solarsense_db` — `sensor_data` and `cleaning_record` tables) |
-| **IoT Simulation** | Wokwi ESP32 DevKit v1 running MicroPython (`wokwi/main.py`, `wokwi/diagram.json`) |
+| **Frontend** | Thymeleaf, Semantic HTML5, Plain CSS (PC + Mobile responsive), Vanilla JavaScript, Chart.js 4.4 |
+| **Database** | MySQL 8.x — `solarsense_db` (`sensor_data`, `cleaning_record`) |
+| **IoT Simulation** | ESP32 DevKit v1, MicroPython, Wokwi |
 | **Build & Test** | Maven Wrapper (`mvnw.cmd`), JUnit 5, Mockito, Spring MockMvc |
+| **Connectivity** | ngrok HTTPS tunnel |
 
----
-
-## Wokwi ESP32 Hardware & Simulation
-
-The Wokwi project in [`wokwi/`](wokwi/) simulates a **100 W** solar PV module without physical sensors and drives simulated cleaning actuators:
-
-| Component | ESP32 Pin | Purpose |
-|---|---|---|
-| **Status LED (Onboard)** | `GPIO 2` | Blinks during telemetry transmission & command polling |
-| **Water Spray Pump (Blue LED + 220Ω)** | `GPIO 26` (`D26`) | Activates pre-soak and continuous spray during wiper sweeps |
-| **Motor Wiper (Servo Motor, 50 Hz PWM)** | `GPIO 13` (`D13`) | Sweeps `15° ↔ 165°` 3 times with spray + 1 dry finish wipe |
-
-### Simulated Scenarios (`wokwi/main.py`)
-1. **Normal Condition** — Clean panel (`1–4%` dust), strong irradiance (`840–920 W/m²`)
-2. **Dust Accumulation** — Gradual dust buildup (`up to 40%`), proportionally reducing output power
-3. **High Temperature** — Panel heat (`52–59 °C`) demonstrating temperature derating
-4. **Low Sunlight** — Irradiance below `200 W/m²` pausing cleaning assessment
-5. **Rainfall** — `rainDetected = true` postponing manual/auto cleaning
-6. **After-Cleaning Recovery** — Triggered on `RESET_DUST`, running spray + wiper and restoring power
-
----
-
-## Project Structure
+### Project Structure
 
 <details>
-<summary>Click to expand full directory layout</summary>
+<summary>Click to expand project directory tree</summary>
 
 ```text
 demo/
@@ -136,11 +127,11 @@ demo/
 │   │   ├── DashboardAndCleaningControllerTest.java
 │   │   └── TelemetryControllerTest.java
 │   └── service/
-│       ├── CleaningDecisionServiceTest.java
-│       └── SensorServiceTest.java
+│       ├── SensorServiceTest.java
+│       └── CleaningDecisionServiceTest.java
 ├── wokwi/
-│   ├── diagram.json
-│   └── main.py
+│   ├── main.py
+│   └── diagram.json
 └── pom.xml
 ```
 
@@ -148,140 +139,215 @@ demo/
 
 ---
 
-## Quick Start (Windows)
+## Quick Start
 
-### 1. Prerequisites
-- **Java 21 JDK**
-- **MySQL Server 8.x** running on `localhost:3306`
-- **ngrok** CLI (for connecting cloud Wokwi ESP32 to `localhost:8080`)
+### 01 — Prerequisites
+Install **Java 21**, **MySQL 8.x**, and **ngrok**. Ensure MySQL is running on port `3306`.
 
-### 2. Database Setup
-Create the database (or let `createDatabaseIfNotExist=true` in `application.properties` create it automatically):
-
+### 02 — Database Configuration
 ```sql
 CREATE DATABASE IF NOT EXISTS solarsense_db;
 ```
-
-Update `src/main/resources/application.properties` if your MySQL credentials differ from `root` / `root`:
+Alternatively, rely on the `createDatabaseIfNotExist=true` JDBC option already configured in `src/main/resources/application.properties`, and update your local MySQL credentials if needed:
 
 ```properties
 spring.datasource.username=root
 spring.datasource.password=root
 ```
+*(The credentials above are local development defaults only.)*
 
-### 3. Run Spring Boot
+### 03 — Launch the Application
+From the project root (`d:\firstapp\BEELE\demo`) in Windows PowerShell:
+
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Access the web application:
-- **Overview Dashboard:** `http://localhost:8080/`
-- **Sensor History:** `http://localhost:8080/history`
-- **Cleaning & Auto-Control:** `http://localhost:8080/cleaning`
+| Page | URL |
+|---|---|
+| **Overview Dashboard** | `http://localhost:8080/` |
+| **Sensor History** | `http://localhost:8080/history` |
+| **Cleaning Management** | `http://localhost:8080/cleaning` |
 
-### 4. Connect Wokwi ESP32 via ngrok
-1. Keep Spring Boot running on port `8080`.
-2. Start ngrok in another terminal:
+### 04 — Connect the ESP32 Simulator
+1. Start a second terminal and expose port `8080`:
    ```powershell
    ngrok http 8080
    ```
-3. Copy the HTTPS forwarding URL (e.g. `https://xxxx.ngrok-free.app`).
-4. Open [wokwi.com](https://wokwi.com/), create an **ESP32 MicroPython** project, paste [`wokwi/diagram.json`](wokwi/diagram.json) and [`wokwi/main.py`](wokwi/main.py), and update `SERVER_URL`:
+2. Open [wokwi.com](https://wokwi.com/) and create an **ESP32 MicroPython** project.
+3. Copy [`wokwi/main.py`](wokwi/main.py) and [`wokwi/diagram.json`](wokwi/diagram.json) into the simulator and update the server URL:
    ```python
    SERVER_URL = "https://your-ngrok-url.ngrok-free.app"
    ```
-5. Start the simulation — watch live charts update every 10 seconds and observe the Water Spray LED (`D26`) and Motor Wiper Servo (`D13`) trigger automatically when dust causes sustained power loss.
+4. Start the simulation. Telemetry is submitted every 10 seconds and the device polls for `RESET_DUST` commands. Cloud-hosted Wokwi cannot directly access `localhost`.
+
+> [!WARNING]
+> Before exposing the application publicly, protect operator pages and cleaning endpoints, replace default credentials, and use a strong device API key. An ngrok tunnel alone does not provide application authorization.
 
 ---
 
-## Formulas & Decision Rules
+## IoT Hardware Simulation
 
-### Energy & Financial Loss Calculations
-- **Actual Power (W):** `Voltage × Current`
-- **Expected Power (W):** `Rated Power × (Irradiance / 1000) × (1 − 0.004 × (Temperature − 25))`
-- **Power Loss (W):** `max(0, Expected Power − Actual Power)`
-- **Loss Percentage (%):** `(Power Loss / Expected Power) × 100`
-- **Energy Loss (kWh):** `(Power Loss × Valid Interval Hours) / 1000` *(gaps > 60s are excluded)*
-- **Financial Loss (₹):** `Energy Loss × Electricity Rate`
-
-### Decision Engine Rules
-1. **Irradiance `< 200 W/m²`** → `Insufficient sunlight` *(assessment paused)*
-2. **Rain detected `= true`** → `Postpone cleaning` *(natural washing active)*
-3. **Power loss `< 5%`** → `Normal condition`
-4. **Power loss `5% – 10%`** → `Monitor panel`
-5. **Persistence gate** → Requires **3 consecutive valid readings** with loss `> 10%`
-6. **Sustained loss `> 10%` with low dust (`< 10%`)** → `Inspection required` *(possible shading/wiring fault)*
-7. **Sustained loss `> 10%` with elevated dust (`≥ 10%`)** → Compares recoverable energy value against cleaning cost (`₹20`):
-   - `10% – 20%` loss → `Cleaning recommended`
-   - `> 20%` loss → `High-priority cleaning`
-
----
-
-## Configuration Reference
-
-| Property | Default | Description |
+| Component | ESP32 Connection | Purpose |
 |---|---|---|
-| `solarsense.panel.rated-power` | `100.0` | Rated PV panel capacity (W) |
-| `solarsense.electricity.rate` | `8.0` | Tariff rate (₹/kWh) |
-| `solarsense.cleaning.cost` | `20.0` | Standard cleaning cost (₹) |
-| `solarsense.irradiance.min` | `200.0` | Minimum irradiance threshold (W/m²) |
-| `solarsense.device.api-key` | `solarsense-esp32-key-2026` | Shared `X-API-Key` header for ESP32 endpoints |
-| `solarsense.device.online-threshold-seconds` | `30` | Window for Online device status |
-| `solarsense.telemetry.max-interval-seconds` | `60` | Max gap integrated into energy loss |
-| `solarsense.autoclean.enabled` | `true` | Auto-trigger water spray & wiper on sustained dust loss |
-| `solarsense.autoclean.cooldown-seconds` | `60` | Minimum cooldown between auto-clean cycles |
+| **Onboard Status LED** | `GPIO 2` | Telemetry transmission & polling indicator |
+| **Blue LED + 220 Ω Resistor** | `GPIO 26` (`D26`) | Simulated water spray pump |
+| **Servo Motor (PWM 50 Hz)** | `GPIO 13` (`D13`) | Panel wiper (`15° ↔ 165°`) |
+
+```mermaid
+flowchart TD
+    A["Cleaning command received (RESET_DUST)"] --> B["Activate simulated water spray (GPIO 26)"]
+    B --> C["Perform three wiper sweeps (GPIO 13)"]
+    C --> D["Stop spray & run final dry wipe"]
+    D --> E["Reset simulated dust to 0.8%"]
+    E --> F["Acknowledge completion (/api/device/command/ack)"]
+    F --> G["Resume telemetry (After-cleaning state)"]
+```
+
+*(This is a Wokwi simulation, not a validated physical pump or motor control circuit.)*
 
 ---
 
-## API Reference & Sample Requests
+## Decision Engine
 
-| Method | Endpoint | Auth | Description |
+Rules are evaluated using valid telemetry (`irradiance >= 200 W/m²` and `rainDetected == false`) and configurable thresholds:
+
+| Condition | Recommendation |
+|---|---|
+| Irradiance below `200 W/m²` | **Insufficient sunlight** — pause evaluation |
+| Rain detected | **Postpone cleaning** |
+| Loss below `5%` | **Normal condition** |
+| Loss `5% – 10%` | **Monitor panel** |
+| Loss above `10%`, fewer than 3 consecutive valid readings | **Continue monitoring** |
+| Sustained loss above `10%`, dust below `10%` | **Inspection required** |
+| Sustained loss `10% – 20%`, dust at least `10%` | **Cleaning recommended** *(if recovery ≥ ₹20 cost)* |
+| Sustained loss above `20%`, dust at least `10%` | **High-priority cleaning** *(if recovery ≥ ₹20 cost)* |
+
+Automatic cleaning (`solarsense.autoclean.enabled=true`) triggers water spray + motor wiper automatically when cleaning is recommended and is subject to the configured cooldown (`60s`).
+
+---
+
+## Energy Loss Model
+
+```text
+Actual power (W)    = Voltage × Current
+Expected power (W)  = Rated power × (Irradiance / 1000)
+                      × (1 − 0.004 × (Temperature − 25))
+Power loss (W)      = max(0, Expected power − Actual power)
+Loss percentage     = (Power loss / Expected power) × 100
+Energy loss (kWh)   = Power loss × Interval (hours) / 1000
+Financial loss (₹)  = Energy loss × Electricity tariff
+```
+
+- The expected-power formula is a simplified model, not a calibrated PV performance guarantee.
+- Percentage loss is guarded against zero/negative expected power.
+- Telemetry gaps exceeding `solarsense.telemetry.max-interval-seconds` (`60s`) are excluded from energy integration.
+- **Economic example:** A `100 W` panel with `20%` recoverable loss (`20 W`) and `5` equivalent peak sunlight hours/day loses `0.10 kWh/day` (`₹0.80/day` at `₹8/kWh`). Over the configured `250`-hour recovery horizon (`~50` days of peak sun), recoverable energy equals `5.0 kWh` (`₹40.00`), exceeding the `₹20.00` cleaning cost.
+
+---
+
+## Configuration
+
+All properties below are defined in [`src/main/resources/application.properties`](src/main/resources/application.properties):
+
+| Property | Default | Purpose |
+|---|---|---|
+| `solarsense.panel.rated-power` | `100.0` | Rated panel watts |
+| `solarsense.electricity.rate` | `8.0` | Tariff in ₹/kWh |
+| `solarsense.cleaning.cost` | `20.0` | Cleaning cost in ₹ |
+| `solarsense.irradiance.min` | `200.0` | Minimum evaluation irradiance (W/m²) |
+| `solarsense.device.api-key` | `solarsense-esp32-key-2026` | Development device key; replace before deployment |
+| `solarsense.device.online-threshold-seconds` | `30` | Device online window |
+| `solarsense.telemetry.max-interval-seconds` | `60` | Maximum integrated telemetry gap |
+| `solarsense.autoclean.enabled` | `true` | Enable automatic water spray & wiper |
+| `solarsense.autoclean.cooldown-seconds` | `60` | Cooldown between auto-cleaning triggers |
+
+---
+
+## API Reference
+
+Base URL: `http://localhost:8080`
+
+| Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| `POST` | `/api/telemetry` | `X-API-Key` | Ingest ESP32 reading & run calculations/decision |
-| `GET` | `/api/telemetry/latest` | Public | Latest sensor reading & online flag |
+| `POST` | `/api/telemetry` | `X-API-Key` | Submit sensor readings |
+| `GET` | `/api/telemetry/latest` | Public | Latest reading & online status |
 | `GET` | `/api/telemetry/history` | Public | Paginated & date-filtered readings |
-| `GET` | `/api/dashboard` | Public | Summary metrics, decision & command status |
-| `GET` | `/api/chart-data` | Public | Chronological power series for Chart.js |
-| `GET` | `/api/device/command` | `X-API-Key` | Poll pending `RESET_DUST` spray/wiper command |
-| `POST` | `/api/device/command/ack` | `X-API-Key` | Acknowledge cleaning command completion |
-| `POST` | `/cleaning/complete` | Public | Log manual cleaning & queue dust reset |
+| `GET` | `/api/dashboard` | Public | Dashboard summary & decision state |
+| `GET` | `/api/chart-data` | Public | Chronological chart series |
+| `GET` | `/api/device/command?deviceId=ESP32_SOLAR_001` | `X-API-Key` | Poll device command |
+| `POST` | `/api/device/command/ack` | `X-API-Key` | Acknowledge command completion |
+| `POST` | `/cleaning/complete` | Public | Record manual cleaning completion |
 
 <details>
 <summary>Sample PowerShell API Requests</summary>
 
 ```powershell
-# 1. Send Telemetry
-$headers = @{
-    "Content-Type" = "application/json"
-    "X-API-Key"    = "solarsense-esp32-key-2026"
-}
-$body = '{
-  "deviceId": "ESP32_SOLAR_001",
-  "voltage": 21.5,
-  "current": 3.2,
-  "temperature": 42.5,
-  "irradiance": 850,
-  "dustPercentage": 15.5,
-  "rainDetected": false
-}'
-Invoke-RestMethod -Uri "http://localhost:8080/api/telemetry" -Method Post -Headers $headers -Body $body
+$base = "http://localhost:8080"
+$headers = @{ "X-API-Key" = "solarsense-esp32-key-2026" }
 
-# 2. Poll Device Command
-Invoke-RestMethod -Uri "http://localhost:8080/api/device/command?deviceId=ESP32_SOLAR_001" -Method Get -Headers @{ "X-API-Key" = "solarsense-esp32-key-2026" }
+# 1. Submit telemetry
+$body = @{
+    deviceId       = "ESP32_SOLAR_001"
+    voltage        = 21.5
+    current        = 3.2
+    temperature    = 42.5
+    irradiance     = 850
+    dustPercentage = 15.5
+    rainDetected   = $false
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "$base/api/telemetry" -Method Post -Headers $headers -ContentType "application/json" -Body $body
 
-# 3. Acknowledge Device Command
-Invoke-RestMethod -Uri "http://localhost:8080/api/device/command/ack" -Method Post -Headers $headers -Body '{"deviceId":"ESP32_SOLAR_001","command":"RESET_DUST"}'
+# 2. Read dashboard and latest telemetry
+Invoke-RestMethod -Uri "$base/api/dashboard"
+Invoke-RestMethod -Uri "$base/api/telemetry/latest"
 
-# 4. Record Cleaning Completion
-Invoke-RestMethod -Uri "http://localhost:8080/cleaning/complete" -Method Post -Headers @{ "Content-Type" = "application/json" } -Body '{"cleaningCost":20.0,"notes":"Manual panel wash"}'
+# 3. Poll and acknowledge commands
+Invoke-RestMethod -Uri "$base/api/device/command?deviceId=ESP32_SOLAR_001" -Headers $headers
+$ack = '{"deviceId":"ESP32_SOLAR_001","command":"RESET_DUST"}'
+Invoke-RestMethod -Uri "$base/api/device/command/ack" -Method Post -Headers $headers -ContentType "application/json" -Body $ack
+
+# 4. Record manual cleaning completion
+$cleaning = '{"cleaningCost":20.0,"notes":"Manual panel wash"}'
+Invoke-RestMethod -Uri "$base/cleaning/complete" -Method Post -ContentType "application/json" -Body $cleaning
 ```
 
 </details>
 
 ---
 
-## Running Tests
+## Testing
 
 ```powershell
 .\mvnw.cmd test
 ```
+
+Test suites:
+- `SensorServiceTest` — power/energy/financial loss math, telemetry gap exclusion, online/offline detection, auto-cleaning trigger
+- `CleaningDecisionServiceTest` — irradiance, rain, loss thresholds, 3-reading persistence, inspection, ROI check
+- `TelemetryControllerTest` — `X-API-Key` auth, validation, command polling
+- `DashboardAndCleaningControllerTest` — Thymeleaf view rendering, cleaning completion, auto-clean toggle
+
+---
+
+## Future Roadmap
+
+Proposed enhancements (not yet implemented):
+
+- [ ] Animated solar panel digital twin
+- [ ] Live cleaning progress bar and unique command IDs
+- [ ] Server-Sent Events (SSE) and CSV history exports
+- [ ] Operator authentication and hardened device security
+- [ ] Physical pump relay and limit-switch safety validation
+
+---
+
+<div align="center">
+
+<img src="assets/solarsense-logo.jpg" alt="SolarSense" width="42" />
+
+**SolarSense** — Condition-driven cleaning. Data-driven energy management.
+
+*Built with Java 21 · Spring Boot · MySQL · Thymeleaf · Chart.js · ESP32 MicroPython*
+
+</div>
