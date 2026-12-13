@@ -22,6 +22,7 @@
   <a href="#overview">Overview</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#docker--render-deployment">Docker &amp; Render</a> ·
   <a href="#iot-hardware-simulation">Hardware Sim</a> ·
   <a href="#decision-engine">Decision Engine</a> ·
   <a href="#api-reference">API</a> ·
@@ -183,6 +184,28 @@ From the project root (`d:\firstapp\BEELE\demo`) in Windows PowerShell:
 
 > [!WARNING]
 > Before exposing the application publicly, protect operator pages and cleaning endpoints, replace default credentials, and use a strong device API key. An ngrok tunnel alone does not provide application authorization.
+
+---
+
+## Docker & Render Deployment
+
+SolarSense includes a multi-stage [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), and [`render.yaml`](render.yaml) Blueprint for cloud hosting on **Render**.
+
+### Option A — Deploy to Render (Docker)
+1. Provision a hosted MySQL 8 database (for example on Aiven, Railway, or Clever Cloud — Render managed DBs are PostgreSQL-only).
+2. In the [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint** (or **New → Web Service** with **Docker** runtime) and connect `Mayurkamthe/SolarSense`.
+3. Set the required environment variables:
+   - `SPRING_DATASOURCE_URL` (JDBC MySQL URL, e.g. `jdbc:mysql://<host>:<port>/solarsense_db?useSSL=true&serverTimezone=Asia/Kolkata`)
+   - `SPRING_DATASOURCE_USERNAME`
+   - `SPRING_DATASOURCE_PASSWORD`
+   - `SOLARSENSE_API_KEY` (matching `API_KEY` in `wokwi/main.py`)
+4. Once deployed, update `SERVER_URL` in [`wokwi/main.py`](wokwi/main.py) to your Render HTTPS URL (`https://<your-service>.onrender.com`) — **no ngrok tunnel needed**.
+
+### Option B — Local Docker Compose
+```powershell
+docker compose up --build
+```
+This builds the Spring Boot container and starts MySQL 8.0 locally at `http://localhost:8080/`.
 
 ---
 

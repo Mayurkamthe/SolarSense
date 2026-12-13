@@ -1,0 +1,40 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: solarsense-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: solarsense_db
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Kolkata
+    ports:
+      - "3306:3306"
+    volumes:
+      - solarsense_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: solarsense-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/solarsense_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SOLARSENSE_API_KEY: solarsense-esp32-key-2026
+      SOLARSENSE_AUTOCLEAN_ENABLED: "true"
+
+volumes:
+  solarsense_mysql_data:

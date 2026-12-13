@@ -1,0 +1,14 @@
+target/
+.git/
+.gitignore
+.mvn/
+assets/
+wokwi/
+README.md
+HELP.md
+.idea/
+.vscode/
+*.iml
+*.log
+docker-compose.yml
+render.yaml

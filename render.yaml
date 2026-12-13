@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: solarsense-app
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/dashboard
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SOLARSENSE_API_KEY
+        sync: false
+      - key: SOLARSENSE_AUTOCLEAN_ENABLED
+        value: "true"
+      - key: THYMELEAF_CACHE
+        value: "true"
