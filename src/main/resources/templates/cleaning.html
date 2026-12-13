@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarSense - Cleaning</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar(${activePage}, ${deviceOnline}, ${lastUpdated})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div class="page-header-text">
+            <h1 class="page-title">Panel Cleaning &amp; Maintenance</h1>
+            <span class="page-subtitle">Decision summary, cleaning log, and ESP32 dust reset control</span>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="notice-box success" th:text="${successMessage}"></div>
+
+    <section class="two-col-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Cleaning Assessment</h2>
+                <span class="panel-meta">Rule-based evaluation</span>
+            </div>
+
+            <div class="decision-row">
+                <span class="decision-label">Current Panel Condition</span>
+                <span class="decision-val" th:text="${decision.condition}">No Data</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Cleaning Recommendation</span>
+                <span class="decision-val"
+                      th:classappend="${decision.cleaningAppropriate} ? ' highlight-action' : (${decision.recommendation == 'Inspection required'} ? ' highlight-warn' : '')"
+                      th:text="${decision.recommendation}">Awaiting telemetry</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Estimated Energy Recovery</span>
+                <span class="decision-val"
+                      th:text="${#numbers.formatDecimal(decision.recoverableEnergyKwh, 1, 3)} + ' kWh'">0.000 kWh</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Estimated Financial Benefit</span>
+                <span class="decision-val"
+                      th:text="'₹' + ${#numbers.formatDecimal(decision.estimatedFinancialBenefit, 1, 2)}">₹0.00</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Standard Cleaning Cost</span>
+                <span class="decision-val"
+                      th:text="'₹' + ${#numbers.formatDecimal(decision.cleaningCost, 1, 2)}">₹20.00</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Last Cleaning Date</span>
+                <span class="decision-val" th:text="${lastCleaningDate}">Not yet recorded</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Auto-Cleaning Mode</span>
+                <span class="decision-val"
+                      th:classappend="${autoCleanEnabled} ? ' highlight-action' : ''"
+                      th:text="${autoCleanEnabled} ? 'Enabled (Auto Spray &amp; Wiper)' : 'Disabled (Manual Only)'">Enabled (Auto Spray &amp; Wiper)</span>
+            </div>
+            <div class="decision-row">
+                <span class="decision-label">Water Spray &amp; Motor Wiper</span>
+                <span class="decision-val">
+                    <span th:text="${commandStatus.state}">Standby</span>
+                    <span class="text-muted" th:text="' (' + ${commandStatus.detail} + ')'"></span>
+                </span>
+            </div>
+
+            <div class="decision-reason"
+                 th:classappend="${decision.recommendation == 'Inspection required'} ? ' reason-warn' : (${!hasData or decision.recommendation == 'Insufficient sunlight' or decision.recommendation == 'Postpone cleaning'} ? ' reason-muted' : '')"
+                 th:text="${decision.reason}">
+                No sensor readings received yet.
+            </div>
+
+            <div class="action-bar">
+                <form method="post" th:action="@{/cleaning/reset-command}">
+                    <button type="submit" class="btn">Trigger Water Spray &amp; Wiper</button>
+                </form>
+                <form method="post" th:action="@{/cleaning/auto-clean/toggle}">
+                    <button type="submit" class="btn"
+                            th:text="${autoCleanEnabled} ? 'Disable Auto-Clean' : 'Enable Auto-Clean'">Disable Auto-Clean</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Record Cleaning Completion</h2>
+                <span class="panel-meta">Logs activity &amp; triggers ESP32 dust reset</span>
+            </div>
+
+            <form method="post" th:action="@{/cleaning/complete}">
+                <div class="form-group">
+                    <label for="cleaningCost">Cleaning Cost (₹)</label>
+                    <input type="number"
+                           id="cleaningCost"
+                           name="cleaningCost"
+                           step="0.01"
+                           min="0"
+                           th:value="${#numbers.formatDecimal(defaultCleaningCost, 1, 2)}"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Maintenance Notes</label>
+                    <textarea id="notes"
+                              name="notes"
+                              rows="4"
+                              maxlength="500"
+                              placeholder="Example: Surface wiped with soft microfiber cloth and clean water."></textarea>
+                </div>
+
+                <div class="action-bar">
+                    <button type="submit" class="btn btn-primary">Record Cleaning</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Cleaning Activity History</h2>
+            <span class="panel-meta" th:text="${#lists.size(cleaningRecords)} + ' record(s)'">0 record(s)</span>
+        </div>
+        <div class="table-scroll">
+            <table class="responsive-table">
+                <thead>
+                <tr>
+                    <th>Cleaning Date</th>
+                    <th>Dust Before (%)</th>
+                    <th>Power Before (W)</th>
+                    <th>Cleaning Cost (₹)</th>
+                    <th>Notes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(cleaningRecords)}" class="empty-row">
+                    <td colspan="5" class="text-muted">No cleaning activities recorded yet.</td>
+                </tr>
+                <tr th:each="record : ${cleaningRecords}">
+                    <td data-label="Cleaning Date" th:text="${#temporals.format(record.cleaningDate, 'yyyy-MM-dd HH:mm:ss')}">-</td>
+                    <td data-label="Dust Before (%)" th:text="${#numbers.formatDecimal(record.dustBefore, 1, 1)}">-</td>
+                    <td data-label="Power Before (W)" th:text="${#numbers.formatDecimal(record.powerBefore, 1, 2)}">-</td>
+                    <td data-label="Cleaning Cost (₹)" th:text="'₹' + ${#numbers.formatDecimal(record.cleaningCost, 1, 2)}">-</td>
+                    <td data-label="Notes" th:text="${#strings.isEmpty(record.notes) ? '-' : record.notes}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

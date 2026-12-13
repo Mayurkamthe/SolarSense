@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarSense - Sensor History</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar(${activePage}, ${deviceOnline}, ${lastUpdated})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <div class="page-header-text">
+            <h1 class="page-title">Sensor Reading History</h1>
+            <span class="page-subtitle">Recorded telemetry and calculated power and energy losses</span>
+        </div>
+    </div>
+
+    <form method="get" th:action="@{/history}" class="filter-bar">
+        <div class="form-group">
+            <label for="startDate">From Date</label>
+            <input type="date" id="startDate" name="startDate" th:value="${startDate}">
+        </div>
+        <div class="form-group">
+            <label for="endDate">To Date</label>
+            <input type="date" id="endDate" name="endDate" th:value="${endDate}">
+        </div>
+        <input type="hidden" name="size" th:value="${pageSize}">
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply Filter</button>
+            <a th:href="@{/history}" class="btn">Clear</a>
+        </div>
+    </form>
+
+    <section class="panel">
+        <div class="table-scroll">
+            <table class="responsive-table">
+                <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Voltage (V)</th>
+                    <th>Current (A)</th>
+                    <th>Temperature (°C)</th>
+                    <th>Irradiance (W/m²)</th>
+                    <th>Dust (%)</th>
+                    <th>Actual Power (W)</th>
+                    <th>Expected Power (W)</th>
+                    <th>Loss (%)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${readingsPage.empty}" class="empty-row">
+                    <td colspan="9" class="text-muted">No sensor readings found for the selected criteria.</td>
+                </tr>
+                <tr th:each="reading : ${readingsPage.content}">
+                    <td data-label="Timestamp" th:text="${#temporals.format(reading.timestamp, 'yyyy-MM-dd HH:mm:ss')}">-</td>
+                    <td data-label="Voltage (V)" th:text="${#numbers.formatDecimal(reading.voltage, 1, 2)}">-</td>
+                    <td data-label="Current (A)" th:text="${#numbers.formatDecimal(reading.current, 1, 2)}">-</td>
+                    <td data-label="Temperature (°C)" th:text="${#numbers.formatDecimal(reading.temperature, 1, 1)}">-</td>
+                    <td data-label="Irradiance (W/m²)" th:text="${#numbers.formatDecimal(reading.irradiance, 1, 0)}">-</td>
+                    <td data-label="Dust (%)" th:text="${#numbers.formatDecimal(reading.dustPercentage, 1, 1)}">-</td>
+                    <td data-label="Actual Power (W)" th:text="${#numbers.formatDecimal(reading.actualPower, 1, 2)}">-</td>
+                    <td data-label="Expected Power (W)" th:text="${#numbers.formatDecimal(reading.expectedPower, 1, 2)}">-</td>
+                    <td data-label="Loss (%)" th:text="${#numbers.formatDecimal(reading.lossPercentage, 1, 1)}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${readingsPage.totalElements > 0}">
+            <div>
+                Page <strong th:text="${currentPage + 1}">1</strong> of
+                <strong th:text="${readingsPage.totalPages}">1</strong>
+                (<span th:text="${readingsPage.totalElements}">0</span> total readings)
+            </div>
+            <div class="pagination-controls">
+                <a th:if="${readingsPage.hasPrevious()}"
+                   th:href="@{/history(page=${currentPage - 1}, size=${pageSize}, startDate=${startDate}, endDate=${endDate})}"
+                   class="btn">Previous</a>
+                <span th:if="${!readingsPage.hasPrevious()}" class="btn disabled">Previous</span>
+
+                <a th:if="${readingsPage.hasNext()}"
+                   th:href="@{/history(page=${currentPage + 1}, size=${pageSize}, startDate=${startDate}, endDate=${endDate})}"
+                   class="btn">Next</a>
+                <span th:if="${!readingsPage.hasNext()}" class="btn disabled">Next</span>
+            </div>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

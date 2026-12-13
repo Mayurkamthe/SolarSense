@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="navbar(activePage, deviceOnline, lastUpdated)">
+    <header class="navbar">
+        <div class="navbar-inner">
+            <div class="navbar-left">
+                <a th:href="@{/}" class="brand">
+                    <svg class="brand-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <rect x="2" y="4" width="16" height="12" rx="1.5"/>
+                        <line x1="2" y1="10" x2="18" y2="10"/>
+                        <line x1="7.3" y1="4" x2="7.3" y2="16"/>
+                        <line x1="12.7" y1="4" x2="12.7" y2="16"/>
+                    </svg>
+                    <span>SolarSense</span>
+                </a>
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a th:href="@{/}"
+                       class="nav-link"
+                       th:classappend="${activePage == 'overview'} ? ' active' : ''">Overview</a>
+                    <a th:href="@{/history}"
+                       class="nav-link"
+                       th:classappend="${activePage == 'history'} ? ' active' : ''">Sensor History</a>
+                    <a th:href="@{/cleaning}"
+                       class="nav-link"
+                       th:classappend="${activePage == 'cleaning'} ? ' active' : ''">Cleaning</a>
+                </nav>
+            </div>
+            <div class="navbar-right">
+                <div class="device-status" id="nav-device-status">
+                    <span class="status-dot"
+                          id="nav-status-dot"
+                          th:classappend="${deviceOnline} ? ' online' : ' offline'"></span>
+                    <span id="nav-status-text" th:text="${deviceOnline} ? 'Online' : 'Offline'">Offline</span>
+                </div>
+                <span class="nav-divider" aria-hidden="true">|</span>
+                <div class="last-updated">
+                    <span class="last-updated-label">Last updated:</span>
+                    <span id="nav-last-updated"
+                          th:text="${lastUpdated != null} ? ${lastUpdated} : 'No readings yet'">No readings yet</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+        <a th:href="@{/}"
+           class="mobile-nav-item"
+           th:classappend="${activePage == 'overview'} ? ' active' : ''">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="3" y="3" width="6" height="6" rx="1"/>
+                <rect x="11" y="3" width="6" height="6" rx="1"/>
+                <rect x="3" y="11" width="6" height="6" rx="1"/>
+                <rect x="11" y="11" width="6" height="6" rx="1"/>
+            </svg>
+            <span>Overview</span>
+        </a>
+        <a th:href="@{/history}"
+           class="mobile-nav-item"
+           th:classappend="${activePage == 'history'} ? ' active' : ''">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <line x1="4" y1="6" x2="16" y2="6"/>
+                <line x1="4" y1="10" x2="16" y2="10"/>
+                <line x1="4" y1="14" x2="12" y2="14"/>
+            </svg>
+            <span>History</span>
+        </a>
+        <a th:href="@{/cleaning}"
+           class="mobile-nav-item"
+           th:classappend="${activePage == 'cleaning'} ? ' active' : ''">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M5 14l10-10"/>
+                <path d="M12.5 3.5l4 4"/>
+                <path d="M4 16h5l-2.5-2.5L4 16z"/>
+            </svg>
+            <span>Cleaning</span>
+        </a>
+    </nav>
+</th:block>
+</body>
+</html>

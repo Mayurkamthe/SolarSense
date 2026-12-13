@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "author": "SolarSense",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "spray_led",
+      "top": 10,
+      "left": -170,
+      "attrs": {
+        "color": "blue",
+        "label": "Water Spray"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_spray",
+      "top": 80,
+      "left": -125,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "wiper_servo",
+      "top": 120,
+      "left": 170,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp:D26", "r_spray:1", "blue", [ "h-30" ] ],
+    [ "r_spray:2", "spray_led:A", "blue", [ "v0" ] ],
+    [ "spray_led:C", "esp:GND.2", "black", [ "v40", "h270" ] ],
+    [ "esp:D13", "wiper_servo:PWM", "orange", [ "h-15", "v120", "h200" ] ],
+    [ "esp:VIN", "wiper_servo:V+", "red", [ "h20", "v-10" ] ],
+    [ "esp:GND.1", "wiper_servo:GND", "black", [ "h-20", "v60", "h220" ] ]
+  ],
+  "dependencies": {}
+}
